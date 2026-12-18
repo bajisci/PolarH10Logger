@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_root"
+            android:fillViewport="true">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:padding="16dp">
+
+    <!-- Header -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Polar H10 Logger"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/txtOutputDir"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="14dp"
+        android:text="Output: Documents/PolarLogs/"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
+
+    <!-- Permissions & Overnight Reliability Card -->
+    <LinearLayout
+        android:id="@+id/cardPermissions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+      <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="PERMISSIONS &amp; OVERNIGHT RELIABILITY"
+          android:textColor="@color/text_secondary"
+          android:textSize="11sp"
+          android:textStyle="bold" />
+
+      <TextView
+          android:id="@+id/txtPermissionsStatus"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="6dp"
+          android:text="Checking permissions..."
+          android:textColor="@color/text_primary"
+          android:textSize="13sp" />
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="10dp"
+          android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnGrantPermissions"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_secondary"
+            android:text="Grant BLE / Notif"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnBatteryOptimization"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_secondary"
+            android:text="Battery: Unrestricted"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <!-- Primary Start/Stop Action -->
+    <Button
+        android:id="@+id/btnStartStop"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_btn_start"
+        android:text="Start Recording"
+        android:textAllCaps="false"
+        android:textColor="@color/text_primary"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+    <!-- Live Telemetry Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+      <!-- Status Badge + Live Data Heartbeat -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <View
+            android:id="@+id/viewHeartbeatDot"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_heartbeat_dot" />
+
+        <TextView
+            android:id="@+id/txtConnectionStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Idle"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtElapsed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="00:00:00"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/txtDataHealthHint"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:text="Heartbeat turns green only when packets arrived in the last 3s."
+          android:textColor="@color/text_muted"
+          android:textSize="12sp" />
+
+      <!-- HR + RR Row -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="14dp"
+          android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+          <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="HEART RATE"
+              android:textColor="@color/text_secondary"
+              android:textSize="11sp" />
+
+          <TextView
+              android:id="@+id/txtHrValue"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:fontFamily="monospace"
+              android:text="-- bpm"
+              android:textColor="@color/text_primary"
+              android:textSize="26sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+          <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="LAST RR"
+              android:textColor="@color/text_secondary"
+              android:textSize="11sp" />
+
+          <TextView
+              android:id="@+id/txtRrValue"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:fontFamily="monospace"
+              android:text="-- ms"
+              android:textColor="@color/text_primary"
+              android:textSize="26sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <!-- ACC Row -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/txtAccRate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ACC: -- Hz"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/txtAccXyz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="monospace"
+            android:text="X: --   Y: --   Z: -- mg"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+      </LinearLayout>
+
+      <!-- Battery + RSSI + Reconnects -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/txtBattery"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Battery: --%"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/txtRssi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="RSSI: -- dBm"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/txtReconnects"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="Reconnects: 0"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/txtSampleCounts"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="6dp"
+          android:fontFamily="monospace"
+          android:text="Samples: RR 0 · ACC 0"
+          android:textColor="@color/text_secondary"
+          android:textSize="12sp" />
+
+      <!-- Active Segment Files -->
+      <TextView
+          android:id="@+id/txtOutputFiles"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:fontFamily="monospace"
+          android:text="Files: none active"
+          android:textColor="@color/text_muted"
+          android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Device Picker Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="POLAR H10 DEVICE"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnScan"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_btn_secondary"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="Scan"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/txtSelectedDevice"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:text="No Polar H10 selected — tap Scan"
+          android:textColor="@color/text_primary"
+          android:textSize="15sp"
+          android:textStyle="bold" />
+
+      <LinearLayout
+          android:id="@+id/layoutScannedDevices"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:orientation="vertical" />
+    </LinearLayout>
+
+    <!-- Stream Toggles Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+      <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="RECORDING STREAMS"
+          android:textColor="@color/text_secondary"
+          android:textSize="11sp"
+          android:textStyle="bold" />
+
+      <CheckBox
+          android:id="@+id/chkLogRr"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="6dp"
+          android:checked="true"
+          android:text="RR Intervals (_RR.txt)"
+          android:textColor="@color/text_primary"
+          android:textSize="14sp" />
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <CheckBox
+            android:id="@+id/chkLogAcc"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:checked="true"
+            android:text="Accelerometer (_ACC.txt)"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/spnAccRate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+      </LinearLayout>
+
+      <CheckBox
+          android:id="@+id/chkLogHr"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:checked="false"
+          android:text="Heart Rate (_HR.txt — optional; 0x2A37 still runs for RR)"
+          android:textColor="@color/text_secondary"
+          android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Compact Diagnostic Log Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+      <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="DIAGNOSTIC LOG (polar_logger_log.txt)"
+          android:textColor="@color/text_secondary"
+          android:textSize="11sp"
+          android:textStyle="bold" />
+
+      <TextView
+          android:id="@+id/txtDiagnosticLog"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="6dp"
+          android:fontFamily="monospace"
+          android:text="No events yet."
+          android:textColor="@color/text_muted"
+          android:textSize="11sp" />
+    </LinearLayout>
+
+  </LinearLayout>
+</ScrollView>

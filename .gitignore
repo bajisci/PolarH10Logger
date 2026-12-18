@@ -1,0 +1,52 @@
+# Build outputs
+bin/
+obj/
+out/
+artifacts/
+*.apk
+*.aab
+*.apks
+*.idsig
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Test results & coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Personal health recordings & logs (NEVER commit!)
+Polar_H10_*.txt
+Polar_H10_*.csv
+*_RR.txt
+*_ACC.txt
+*_HR.txt
+polar_logger_log.txt
+PolarLogs/
+*.log
+
+# Android signing keystores & secrets (NEVER commit!)
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+key.properties
+local.properties
+google-services.json
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+desktop.ini

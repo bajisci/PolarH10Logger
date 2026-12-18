@@ -1,0 +1,47 @@
+name: Build & Test PolarH10Logger
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-protocol:
+    name: Protocol Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run PolarH10.Protocol xUnit tests
+        run: dotnet test tests/PolarH10.Protocol.Tests/PolarH10.Protocol.Tests.csproj --configuration Release --verbosity normal
+
+  build-android-apk:
+    name: Build Android APK
+    needs: test-protocol
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install .NET Android Workload
+        run: dotnet workload install android
+      - name: Install Android SDK Dependencies
+        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=true
+      - name: Build Release APK
+        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -c Release
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PolarH10Logger-apk
+          path: src/PolarH10Logger.Android/bin/Release/net8.0-android/*-Signed.apk
+          if-no-files-found: error

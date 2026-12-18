@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <!-- Automatically pick up user-local OpenJDK 17 & Android SDK on Windows if installed via InstallAndroidDependencies -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <_LocalAndroidSdk>$(LOCALAPPDATA)\Android\Sdk</_LocalAndroidSdk>
+    <_LocalOpenJdk17>$(LOCALAPPDATA)\Android\OpenJDK17</_LocalOpenJdk17>
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and Exists('$(_LocalAndroidSdk)')">$(_LocalAndroidSdk)</AndroidSdkDirectory>
+    <JavaSdkDirectory Condition="'$(JavaSdkDirectory)' == '' and Exists('$(_LocalOpenJdk17)')">$(_LocalOpenJdk17)</JavaSdkDirectory>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PolarH10.Protocol</RootNamespace>
+    <AssemblyName>PolarH10.Protocol</AssemblyName>
+    <Description>Pure .NET 8 Polar H10 BLE protocol parser, PMD ACC frame decoder, and Polar Sensor Logger-compatible session writer.</Description>
+  </PropertyGroup>
+</Project>

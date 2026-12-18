@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <RootNamespace>PolarH10.Android.Ble</RootNamespace>
+    <AssemblyName>PolarH10.Android.Ble</AssemblyName>
+    <Description>Reusable .NET 8 Android BLE client, auto-reconnect manager, and foreground recording service for Polar H10.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PolarH10.Protocol\PolarH10.Protocol.csproj" />
+  </ItemGroup>
+</Project>

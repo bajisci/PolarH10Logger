@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{B242E765-12A0-45C0-90D0-FADE238AFD6A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolarH10.Protocol", "src\PolarH10.Protocol\PolarH10.Protocol.csproj", "{F5E8B8AC-4992-4D2B-AF4B-2C904041F315}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D1FA0064-5F6E-4C75-AF5A-3440C6D77261}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolarH10.Protocol.Tests", "tests\PolarH10.Protocol.Tests\PolarH10.Protocol.Tests.csproj", "{D928C33C-A69A-464E-BBE0-7D3E7BDA1333}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolarH10.Android.Ble", "src\PolarH10.Android.Ble\PolarH10.Android.Ble.csproj", "{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolarH10Logger.Android", "src\PolarH10Logger.Android\PolarH10Logger.Android.csproj", "{BA071FBE-8D4A-49D4-8B65-3093F9A396FB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F5E8B8AC-4992-4D2B-AF4B-2C904041F315}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F5E8B8AC-4992-4D2B-AF4B-2C904041F315}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F5E8B8AC-4992-4D2B-AF4B-2C904041F315}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F5E8B8AC-4992-4D2B-AF4B-2C904041F315}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D928C33C-A69A-464E-BBE0-7D3E7BDA1333}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D928C33C-A69A-464E-BBE0-7D3E7BDA1333}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D928C33C-A69A-464E-BBE0-7D3E7BDA1333}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D928C33C-A69A-464E-BBE0-7D3E7BDA1333}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BA071FBE-8D4A-49D4-8B65-3093F9A396FB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA071FBE-8D4A-49D4-8B65-3093F9A396FB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA071FBE-8D4A-49D4-8B65-3093F9A396FB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA071FBE-8D4A-49D4-8B65-3093F9A396FB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F5E8B8AC-4992-4D2B-AF4B-2C904041F315} = {B242E765-12A0-45C0-90D0-FADE238AFD6A}
+		{D928C33C-A69A-464E-BBE0-7D3E7BDA1333} = {D1FA0064-5F6E-4C75-AF5A-3440C6D77261}
+		{1BF58CAD-A8D8-45DB-A593-6C55E6CE66D7} = {B242E765-12A0-45C0-90D0-FADE238AFD6A}
+		{BA071FBE-8D4A-49D4-8B65-3093F9A396FB} = {B242E765-12A0-45C0-90D0-FADE238AFD6A}
+	EndGlobalSection
+EndGlobal
