@@ -379,6 +379,15 @@ public sealed class PolarConnectionManager : IDisposable
         {
             brokenTcs.TrySetResult($"GATT disconnected (status={gattStatus})");
         };
+
+        client.StatusChanged += statusMsg =>
+        {
+            lock (_stateSync)
+            {
+                _statusMessage = statusMsg;
+            }
+            EmitTelemetry();
+        };
     }
 
     private async Task<string> SuperviseActiveConnectionAsync(

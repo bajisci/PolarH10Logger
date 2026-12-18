@@ -14,8 +14,9 @@ namespace PolarH10.Android.Ble;
 public sealed class PolarBleClient : IDisposable
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan DefaultGattTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan PmdIndicationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultGattTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan PmdIndicationTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan BondingTimeout = TimeSpan.FromSeconds(45);
 
     private static readonly UUID HeartRateServiceJavaUuid = UUID.FromString(BleConstants.HeartRateServiceUuid.ToString())!;
     private static readonly UUID HeartRateMeasurementJavaUuid = UUID.FromString(BleConstants.HeartRateMeasurementUuid.ToString())!;
@@ -80,6 +81,7 @@ public sealed class PolarBleClient : IDisposable
     public event Action<int>? BatteryLevelReceived;
     public event Action<int>? RssiReceived;
     public event Action<int>? Disconnected;
+    public event Action<string>? StatusChanged;
 
     /// <summary>
     /// Executes the full Polar H10 serialized connection and stream startup sequence:
@@ -109,14 +111,14 @@ public sealed class PolarBleClient : IDisposable
         await ConnectGattAsync(device, ct).ConfigureAwait(false);
         Log("BLE", "GATT connected.");
 
-        // 2. Request MTU 247 (non-fatal if device negotiates smaller)
+        // 2. Request MTU 247 (non-fatal if device negotiates smaller, unless disconnected)
         try
         {
             var mtu = await RequestMtuAsync(BleConstants.DesiredMtu, ct).ConfigureAwait(false);
             lock (_sync) _negotiatedMtu = mtu;
             Log("BLE", $"MTU negotiated: {mtu}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsConnected && !ct.IsCancellationRequested)
         {
             Log("BLE", $"MTU request warning (continuing with default): {ex.Message}");
         }
@@ -126,10 +128,26 @@ public sealed class PolarBleClient : IDisposable
         ResolveCharacteristics();
         Log("BLE", $"Services discovered (HR={_hrChar is not null}, BAS={_batteryChar is not null}, PMD_CP={_pmdCpChar is not null}, PMD_DATA={_pmdDataChar is not null})");
 
-        // 4. Enable PMD Control Point Indications (needed whenever PMD service is present)
+        // 3b. Polar H10 PMD service (ACC) requires an encrypted/bonded BLE link on modern firmware.
+        // Perform one-time bonding cleanly BEFORE writing PMD CCCD so Android never drops WriteDescriptor
+        // into pending_enc_clcb and spams pairing notifications on 5s retries.
+        if (config.LogAcc && _pmdCpChar is not null && device.BondState != Bond.Bonded)
+        {
+            await EnsureBondedAsync(device, ct).ConfigureAwait(false);
+            if (!IsConnected)
+                throw new IOException("BLE disconnected while completing pairing; reconnecting with saved bond.");
+
+            // Small settle delay for link encryption + re-resolve services if GATT refreshed during bonding
+            await Task.Delay(350, ct).ConfigureAwait(false);
+        }
+
+        // 4. Enable PMD Control Point Indications/Notifications (needed whenever PMD service is present)
         if (_pmdCpChar is not null && config.LogAcc)
         {
-            await SetCharacteristicNotificationAsync(_pmdCpChar, BleConstants.EnableIndicationValue, "PMD_CP indications", ct).ConfigureAwait(false);
+            var cccdValue = (_pmdCpChar.Properties & GattProperty.Indicate) != 0
+                ? BleConstants.EnableIndicationValue
+                : BleConstants.EnableNotificationValue;
+            await SetCharacteristicNotificationAsync(_pmdCpChar, cccdValue, "PMD_CP indications", ct).ConfigureAwait(false);
             Log("PMD", "Enabled PMD Control Point indications.");
         }
 
@@ -538,6 +556,75 @@ public sealed class PolarBleClient : IDisposable
         }
     }
 
+    private async Task EnsureBondedAsync(BluetoothDevice device, CancellationToken ct)
+    {
+        if (device.BondState == Bond.Bonded)
+            return;
+
+        Log("BLE", $"Polar H10 PMD requires encrypted link (bondState={device.BondState}). Initiating one-time pairing — tap 'Pair' on Android prompt...");
+        StatusChanged?.Invoke("Tap 'Pair' on Android Bluetooth prompt...");
+
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sawBonding = device.BondState == Bond.Bonding;
+
+        using var receiver = new BondStateReceiver(device.Address ?? string.Empty, newState =>
+        {
+            Log("BLE", $"Bond state changed: {newState}");
+            if (newState == Bond.Bonding)
+            {
+                sawBonding = true;
+            }
+            else if (newState == Bond.Bonded)
+            {
+                tcs.TrySetResult(true);
+            }
+            else if (newState == Bond.None && sawBonding)
+            {
+                tcs.TrySetException(new InvalidOperationException("Bluetooth pairing was declined or failed."));
+            }
+        });
+
+        using var filter = new IntentFilter(BluetoothDevice.ActionBondStateChanged);
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            _context.RegisterReceiver(receiver, filter, ReceiverFlags.Exported);
+        else
+            _context.RegisterReceiver(receiver, filter);
+
+        try
+        {
+            if (device.BondState == Bond.None)
+            {
+                var started = device.CreateBond();
+                Log("BLE", $"BluetoothDevice.CreateBond() started={started}");
+                if (!started)
+                    throw new InvalidOperationException("Android refused to start Bluetooth pairing (CreateBond returned false).");
+                sawBonding = true;
+            }
+            else if (device.BondState == Bond.Bonded)
+            {
+                return;
+            }
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(BondingTimeout);
+            using var reg = timeoutCts.Token.Register(() =>
+            {
+                if (ct.IsCancellationRequested)
+                    tcs.TrySetCanceled(ct);
+                else
+                    tcs.TrySetException(new TimeoutException($"Timed out waiting {BondingTimeout.TotalSeconds:F0}s for Bluetooth pairing confirmation."));
+            });
+
+            await tcs.Task.ConfigureAwait(false);
+            Log("BLE", "Polar H10 paired (BOND_BONDED) successfully.");
+            StatusChanged?.Invoke("Paired — starting streams...");
+        }
+        finally
+        {
+            try { _context.UnregisterReceiver(receiver); } catch { }
+        }
+    }
+
     private static bool TryRefreshGattCache(BluetoothGatt gatt)
     {
         try
@@ -633,6 +720,31 @@ public sealed class PolarBleClient : IDisposable
     }
 
     private void Log(string category, string message) => _log?.Log(category, message);
+
+    private sealed class BondStateReceiver(string targetAddress, Action<Bond> onBondStateChanged) : BroadcastReceiver
+    {
+        public override void OnReceive(Context? context, Intent? intent)
+        {
+            if (intent?.Action != BluetoothDevice.ActionBondStateChanged)
+                return;
+
+            BluetoothDevice? dev;
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+                dev = intent.GetParcelableExtra(BluetoothDevice.ExtraDevice, Java.Lang.Class.FromType(typeof(BluetoothDevice))) as BluetoothDevice;
+            else
+            {
+#pragma warning disable CA1422
+                dev = intent.GetParcelableExtra(BluetoothDevice.ExtraDevice) as BluetoothDevice;
+#pragma warning restore CA1422
+            }
+
+            if (dev is null || !string.Equals(dev.Address, targetAddress, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var stateInt = intent.GetIntExtra(BluetoothDevice.ExtraBondState, (int)Bond.None);
+            onBondStateChanged((Bond)stateInt);
+        }
+    }
 
     private sealed class GattCallback(PolarBleClient owner) : BluetoothGattCallback
     {
