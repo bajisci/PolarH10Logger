@@ -38,6 +38,7 @@ public sealed class MainActivity : Activity
     private PolarBleScanner? _scanner;
 
     // UI references
+    private LinearLayout _cardPermissions = null!;
     private TextView _txtPermissionsStatus = null!;
     private Button _btnGrantPermissions = null!;
     private Button _btnBatteryOptimization = null!;
@@ -110,6 +111,12 @@ public sealed class MainActivity : Activity
         RenderDiagnosticLogs();
     }
 
+    protected override void OnResume()
+    {
+        base.OnResume();
+        RefreshPermissionsCard();
+    }
+
     protected override void OnStop()
     {
         PolarRecordingService.SnapshotChanged -= OnServiceSnapshotChanged;
@@ -136,6 +143,7 @@ public sealed class MainActivity : Activity
 
     private void BindViews()
     {
+        _cardPermissions = FindViewById<LinearLayout>(Resource.Id.cardPermissions)!;
         _txtPermissionsStatus = FindViewById<TextView>(Resource.Id.txtPermissionsStatus)!;
         _btnGrantPermissions = FindViewById<Button>(Resource.Id.btnGrantPermissions)!;
         _btnBatteryOptimization = FindViewById<Button>(Resource.Id.btnBatteryOptimization)!;
@@ -282,14 +290,19 @@ public sealed class MainActivity : Activity
         var notifOk = missing.All(p => !p.Contains("NOTIFICATION", StringComparison.OrdinalIgnoreCase));
         var batteryOk = IsIgnoringBatteryOptimizations();
 
+        var needsAttention = missing.Length > 0 || !batteryOk;
+        _cardPermissions.Visibility = needsAttention ? ViewStates.Visible : ViewStates.Gone;
+        if (!needsAttention)
+            return;
+
         _txtPermissionsStatus.Text =
             $"BLE: {(bleOk ? "OK" : "Missing")}   ·   " +
             $"Notif: {(notifOk ? "OK" : "Missing")}   ·   " +
             $"Battery: {(batteryOk ? "Unrestricted" : "Optimized (Tap to fix)")}";
 
-        _btnGrantPermissions.Enabled = missing.Length > 0;
-        _btnGrantPermissions.Alpha = missing.Length > 0 ? 1.0f : 0.45f;
-        _btnBatteryOptimization.Text = batteryOk ? "Battery: Unrestricted ✓" : "Fix Battery Optim.";
+        _btnGrantPermissions.Visibility = missing.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
+        _btnBatteryOptimization.Visibility = !batteryOk ? ViewStates.Visible : ViewStates.Gone;
+        _btnBatteryOptimization.Text = "Fix Battery Optim.";
     }
 
     private void RequestMissingPermissions()
