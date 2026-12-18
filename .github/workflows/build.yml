@@ -33,12 +33,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - name: Verify .NET SDK Version
+        run: dotnet --version
       - name: Install .NET Android Workload
         run: dotnet workload install android
       - name: Install Android SDK Dependencies
-        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=true
+        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=true -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
       - name: Build Release APK
-        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -c Release
+        run: dotnet build src/PolarH10Logger.Android/PolarH10Logger.Android.csproj -c Release -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
