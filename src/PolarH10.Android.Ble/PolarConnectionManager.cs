@@ -23,6 +23,7 @@ public sealed class PolarConnectionManager : IDisposable
     private readonly DiagnosticLogWriter _log;
     private readonly ReconnectPolicy _reconnectPolicy = new();
     private readonly WatchdogTracker _watchdog = new();
+    private readonly HrvCalculator _hrv = new();
     private readonly object _stateSync = new();
     private readonly Queue<(DateTime Utc, int Count)> _accRateWindow = new();
 
@@ -101,6 +102,7 @@ public sealed class PolarConnectionManager : IDisposable
 
             _reconnectPolicy.Reset();
             _watchdog.Reset();
+            _hrv.Reset();
 
             _writer = new PolarSessionWriter(_store, config);
             _sessionCts = new CancellationTokenSource();
@@ -326,6 +328,8 @@ public sealed class PolarConnectionManager : IDisposable
                 _heartRateBpm = packet.HeartRate.HeartRateBpm;
                 if (packet.RrSamples.Count > 0)
                 {
+                    foreach (var rr in packet.RrSamples)
+                        _hrv.AddBeat(rr.PhoneTimestampLocal.ToUniversalTime(), rr.ExactIntervalMs);
                     _lastRrMs = packet.RrSamples[^1].IntervalMs;
                     _rrSampleCount += packet.RrSamples.Count;
                 }
@@ -496,6 +500,7 @@ public sealed class PolarConnectionManager : IDisposable
             _config?.DeviceAddress,
             _heartRateBpm,
             _lastRrMs,
+            _hrv.ComputeRmssdMs(utcNow),
             _lastAccX,
             _lastAccY,
             _lastAccZ,

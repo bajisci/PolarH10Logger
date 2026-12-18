@@ -153,7 +153,7 @@
           android:textColor="@color/text_muted"
           android:textSize="12sp" />
 
-      <!-- HR + RR Row -->
+      <!-- HR + RR + HRV (RMSSD) Row -->
       <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -180,7 +180,7 @@
               android:fontFamily="monospace"
               android:text="-- bpm"
               android:textColor="@color/text_primary"
-              android:textSize="26sp"
+              android:textSize="22sp"
               android:textStyle="bold" />
         </LinearLayout>
 
@@ -204,7 +204,31 @@
               android:fontFamily="monospace"
               android:text="-- ms"
               android:textColor="@color/text_primary"
-              android:textSize="26sp"
+              android:textSize="22sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+          <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="HRV (RMSSD)"
+              android:textColor="@color/text_secondary"
+              android:textSize="11sp" />
+
+          <TextView
+              android:id="@+id/txtHrvValue"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:fontFamily="monospace"
+              android:text="-- ms"
+              android:textColor="@color/text_primary"
+              android:textSize="22sp"
               android:textStyle="bold" />
         </LinearLayout>
       </LinearLayout>

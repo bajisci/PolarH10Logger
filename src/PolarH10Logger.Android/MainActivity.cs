@@ -49,6 +49,7 @@ public sealed class MainActivity : Activity
     private TextView _txtDataHealthHint = null!;
     private TextView _txtHrValue = null!;
     private TextView _txtRrValue = null!;
+    private TextView _txtHrvValue = null!;
     private TextView _txtAccRate = null!;
     private TextView _txtAccXyz = null!;
     private TextView _txtBattery = null!;
@@ -146,6 +147,7 @@ public sealed class MainActivity : Activity
         _txtDataHealthHint = FindViewById<TextView>(Resource.Id.txtDataHealthHint)!;
         _txtHrValue = FindViewById<TextView>(Resource.Id.txtHrValue)!;
         _txtRrValue = FindViewById<TextView>(Resource.Id.txtRrValue)!;
+        _txtHrvValue = FindViewById<TextView>(Resource.Id.txtHrvValue)!;
         _txtAccRate = FindViewById<TextView>(Resource.Id.txtAccRate)!;
         _txtAccXyz = FindViewById<TextView>(Resource.Id.txtAccXyz)!;
         _txtBattery = FindViewById<TextView>(Resource.Id.txtBattery)!;
@@ -526,6 +528,7 @@ public sealed class MainActivity : Activity
 
         _txtHrValue.Text = s.HeartRateBpm.HasValue ? $"{s.HeartRateBpm.Value} bpm" : "-- bpm";
         _txtRrValue.Text = s.LastRrMs.HasValue ? $"{s.LastRrMs.Value} ms" : "-- ms";
+        _txtHrvValue.Text = s.HrvRmssdMs.HasValue ? $"{Math.Round(s.HrvRmssdMs.Value).ToString(CultureInfo.InvariantCulture)} ms" : "-- ms";
 
         _txtAccRate.Text = s.MeasuredAccHz > 0.1
             ? $"ACC: {s.MeasuredAccHz.ToString("F1", CultureInfo.InvariantCulture)} Hz (target {s.ConfiguredAccHz} Hz)"

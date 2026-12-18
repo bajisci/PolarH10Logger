@@ -148,6 +148,7 @@ public sealed record TelemetrySnapshot(
     string? DeviceAddress,
     int? HeartRateBpm,
     int? LastRrMs,
+    double? HrvRmssdMs,
     int? LastAccX,
     int? LastAccY,
     int? LastAccZ,
@@ -170,6 +171,7 @@ public sealed record TelemetrySnapshot(
     public static TelemetrySnapshot Idle { get; } = new(
         PolarConnectionState.Idle,
         "Idle",
+        null,
         null,
         null,
         null,
