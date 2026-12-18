@@ -133,4 +133,63 @@ public sealed class PolarSessionWriterTests
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void Writer_ClampsPacketEdgeJitterMonotonically_ForRrAndAcc()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "PolarH10MonoTests_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new FileSystemSessionOutputStore(tempDir);
+            var cfg = new RecordingConfig("AA:BB:CC:DD:EE:FF", "Polar H10 21402335", "21402335", LogRr: true, LogAcc: true, LogHr: false);
+
+            var t0 = new DateTime(2026, 12, 18, 01, 00, 00, 500, DateTimeKind.Local);
+            using (var writer = new PolarSessionWriter(store, cfg))
+            {
+                // Packet 1 ACC ends at .540
+                writer.WriteAccSamples(
+                [
+                    new AccSample(t0, 1_000_000_000UL, 0, 0, 1000),
+                    new AccSample(t0.AddMilliseconds(40), 1_040_000_000UL, 0, 0, 1000),
+                ]);
+
+                // Packet 2 arrives 15ms early due to BLE jitter -> first sample back-calculated to .525 (< .540!)
+                writer.WriteAccSamples(
+                [
+                    new AccSample(t0.AddMilliseconds(25), 1_080_000_000UL, 0, 0, 1000),
+                    new AccSample(t0.AddMilliseconds(65), 1_120_000_000UL, 0, 0, 1000),
+                ]);
+
+                // RR packet 1 at .500, packet 2 back-calculated to .495 due to BLE jitter
+                writer.WriteHrMeasurement(new HrMeasurementPacket(
+                    new HrSample(t0, 60, true, null),
+                    [new RrSample(t0, 1000, 1000.0, 1024)]));
+                writer.WriteHrMeasurement(new HrMeasurementPacket(
+                    new HrSample(t0.AddMilliseconds(995), 60, true, null),
+                    [
+                        new RrSample(t0.AddMilliseconds(-5), 990, 990.0, 1014),
+                        new RrSample(t0.AddMilliseconds(995), 1000, 1000.0, 1024),
+                    ]));
+            }
+
+            var accLines = File.ReadAllLines(Directory.GetFiles(tempDir, "*_ACC.txt").Single()).Skip(1).ToArray();
+            var accTimes = accLines.Select(l => DateTime.Parse(l.Split(';')[0])).ToArray();
+            for (var i = 1; i < accTimes.Length; i++)
+                Assert.True(accTimes[i] > accTimes[i - 1], $"ACC timestamp went backwards at index {i}: {accTimes[i - 1]:O} -> {accTimes[i]:O}");
+            Assert.Equal(t0.AddMilliseconds(41), accTimes[2]); // clamped to prev + 1ms
+            Assert.Equal(t0.AddMilliseconds(65), accTimes[3]); // immediately snaps back to true wall-clock
+
+            var rrLines = File.ReadAllLines(Directory.GetFiles(tempDir, "*_RR.txt").Single()).Skip(1).ToArray();
+            var rrTimes = rrLines.Select(l => DateTime.Parse(l.Split(';')[0])).ToArray();
+            for (var i = 1; i < rrTimes.Length; i++)
+                Assert.True(rrTimes[i] > rrTimes[i - 1], $"RR timestamp went backwards at index {i}: {rrTimes[i - 1]:O} -> {rrTimes[i]:O}");
+            Assert.Equal(t0.AddMilliseconds(1), rrTimes[1]);
+            Assert.Equal(t0.AddMilliseconds(995), rrTimes[2]);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

@@ -39,6 +39,9 @@ public sealed class PolarSessionWriter : IDisposable
     private int _segmentIndex;
     private DateTime? _lastSegmentStamp;
     private DateTime? _lastDataTimeLocal;
+    private DateTime? _lastWrittenRrPhoneLocal;
+    private DateTime? _lastWrittenAccPhoneLocal;
+    private DateTime? _lastWrittenHrPhoneLocal;
     private bool _rotatePending;
     private bool _disposed;
 
@@ -127,7 +130,8 @@ public sealed class PolarSessionWriter : IDisposable
             {
                 foreach (var rr in packet.RrSamples)
                 {
-                    var line = $"{FormatPhoneTimestamp(rr.PhoneTimestampLocal)};{rr.IntervalMs.ToString(CultureInfo.InvariantCulture)}\n";
+                    var ts = ClampMonotonicMs(rr.PhoneTimestampLocal, ref _lastWrittenRrPhoneLocal);
+                    var line = $"{FormatPhoneTimestamp(ts)};{rr.IntervalMs.ToString(CultureInfo.InvariantCulture)}\n";
                     _rrWriter.Write(line);
                     _rrBytes += Utf8NoBom.GetByteCount(line);
                 }
@@ -135,7 +139,8 @@ public sealed class PolarSessionWriter : IDisposable
 
             if (_config.LogHr && _hrWriter is not null)
             {
-                var line = $"{FormatPhoneTimestamp(packet.HeartRate.PhoneTimestampLocal)};{packet.HeartRate.HeartRateBpm.ToString(CultureInfo.InvariantCulture)}\n";
+                var ts = ClampMonotonicMs(packet.HeartRate.PhoneTimestampLocal, ref _lastWrittenHrPhoneLocal);
+                var line = $"{FormatPhoneTimestamp(ts)};{packet.HeartRate.HeartRateBpm.ToString(CultureInfo.InvariantCulture)}\n";
                 _hrWriter.Write(line);
                 _hrBytes += Utf8NoBom.GetByteCount(line);
             }
@@ -166,9 +171,10 @@ public sealed class PolarSessionWriter : IDisposable
             {
                 foreach (var s in samples)
                 {
+                    var ts = ClampMonotonicMs(s.PhoneTimestampLocal, ref _lastWrittenAccPhoneLocal);
                     var line = string.Create(
                         CultureInfo.InvariantCulture,
-                        $"{FormatPhoneTimestamp(s.PhoneTimestampLocal)};{s.SensorTimestampNs};{s.X};{s.Y};{s.Z}\n");
+                        $"{FormatPhoneTimestamp(ts)};{s.SensorTimestampNs};{s.X};{s.Y};{s.Z}\n");
                     _accWriter.Write(line);
                     _accBytes += Utf8NoBom.GetByteCount(line);
                 }
@@ -245,6 +251,9 @@ public sealed class PolarSessionWriter : IDisposable
         _lastSegmentStamp = truncated;
         _segmentIndex++;
         _rotatePending = false;
+        _lastWrittenRrPhoneLocal = null;
+        _lastWrittenAccPhoneLocal = null;
+        _lastWrittenHrPhoneLocal = null;
 
         if (_config.LogRr)
         {
@@ -310,6 +319,19 @@ public sealed class PolarSessionWriter : IDisposable
             try { stream.Dispose(); } catch { }
             stream = null;
         }
+    }
+
+    private static DateTime ClampMonotonicMs(DateTime candidate, ref DateTime? lastWritten)
+    {
+        // Truncate to whole milliseconds matching the formatted output precision (yyyy-MM-ddTHH:mm:ss.fff)
+        var truncatedTicks = candidate.Ticks - (candidate.Ticks % TimeSpan.TicksPerMillisecond);
+        var normalized = new DateTime(truncatedTicks, candidate.Kind);
+
+        if (lastWritten.HasValue && normalized <= lastWritten.Value)
+            normalized = lastWritten.Value.AddMilliseconds(1);
+
+        lastWritten = normalized;
+        return normalized;
     }
 
     private void ThrowIfDisposed()
