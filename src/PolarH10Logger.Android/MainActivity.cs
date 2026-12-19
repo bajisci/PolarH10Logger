@@ -825,7 +825,7 @@ public sealed class MainActivity : Activity
             _txtBattery.SetTextColor(Color.ParseColor("#8B949E"));
         }
 
-        _txtRssi.Text = s.RssiDbm.HasValue ? $"RSSI: {s.RssiDbm.Value} dBm" : "RSSI: -- dBm";
+        _txtRssi.Text = s.RssiDbm.HasValue ? $"Signal: {s.RssiDbm.Value} dBm" : "Signal: -- dBm";
         _txtReconnects.Text = $"Reconnects: {s.ReconnectCount}";
         _txtSampleCounts.Text = active
             ? $"Samples: RR {s.RrSampleCount:N0} · ACC {s.AccSampleCount:N0} · Seg #{s.SegmentInfo.SegmentIndex}"
