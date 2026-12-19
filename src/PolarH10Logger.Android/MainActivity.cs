@@ -24,6 +24,13 @@ namespace PolarH10Logger.Android;
 public sealed class MainActivity : Activity
 {
     private const int PermissionRequestCode = 4001;
+    private const int FolderPickerRequestCode = 4002;
+    private const int ScanDurationSeconds = 30;
+
+    private const int MenuChangeFolderId = 1;
+    private const int MenuOpenFolderId = 2;
+    private const int MenuResetFolderId = 3;
+
     private const string PrefsName = "polar_h10_logger_prefs";
     private const string PrefDeviceAddress = "last_device_address";
     private const string PrefDeviceName = "last_device_name";
@@ -32,12 +39,19 @@ public sealed class MainActivity : Activity
     private const string PrefLogAcc = "log_acc";
     private const string PrefLogHr = "log_hr";
     private const string PrefAccRateHz = "acc_rate_hz";
+    private const string PrefOutputTreeUri = "output_tree_uri";
+    private const string PrefOutputFolderDisplay = "output_folder_display";
 
     private static readonly int[] AccRateOptions = [25, 50, 100, 200];
 
     private PolarBleScanner? _scanner;
+    private Handler? _scanTimerHandler;
+    private Java.Lang.Runnable? _scanTickRunnable;
+    private int _scanSecondsRemaining;
 
     // UI references
+    private TextView _txtOutputDir = null!;
+    private Button _btnOverflowMenu = null!;
     private LinearLayout _cardPermissions = null!;
     private TextView _txtPermissionsStatus = null!;
     private Button _btnGrantPermissions = null!;
@@ -72,6 +86,8 @@ public sealed class MainActivity : Activity
     private string? _selectedAddress;
     private string? _selectedName;
     private string? _selectedDeviceId;
+    private string? _outputTreeUri;
+    private string? _outputFolderDisplay;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -82,10 +98,13 @@ public sealed class MainActivity : Activity
         SetupAccRateSpinner();
         LoadSavedPreferences();
 
+        _scanTimerHandler = new Handler(Looper.MainLooper!);
+
         _scanner = new PolarBleScanner(this);
         _scanner.DevicesUpdated += OnScannedDevicesUpdated;
         _scanner.ScanFailed += OnScanFailed;
 
+        _btnOverflowMenu.Click += (_, _) => ShowOverflowMenu();
         _btnGrantPermissions.Click += (_, _) => RequestMissingPermissions();
         _btnBatteryOptimization.Click += (_, _) => OpenBatteryOptimizationPrompt();
         _btnScan.Click += (_, _) => ToggleScan();
@@ -127,6 +146,9 @@ public sealed class MainActivity : Activity
 
     protected override void OnDestroy()
     {
+        StopScanIfRunning();
+        _scanTimerHandler?.Dispose();
+        _scanTimerHandler = null;
         _scanner?.Dispose();
         _scanner = null;
         base.OnDestroy();
@@ -141,8 +163,35 @@ public sealed class MainActivity : Activity
         }
     }
 
+#pragma warning disable CA1422
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode == FolderPickerRequestCode && resultCode == Result.Ok && data?.Data is global::Android.Net.Uri treeUri)
+        {
+            try
+            {
+                const ActivityFlags flags = ActivityFlags.GrantReadUriPermission | ActivityFlags.GrantWriteUriPermission;
+                ContentResolver?.TakePersistableUriPermission(treeUri, flags);
+            }
+            catch
+            {
+                // Some providers do not support persistable flags; still save URI for best effort.
+            }
+
+            _outputTreeUri = treeUri.ToString();
+            _outputFolderDisplay = AndroidDocumentsOutputStore.FormatTreeUriDisplayPath(treeUri);
+            SaveOutputFolderPreferences();
+            UpdateOutputDirText();
+            Toast.MakeText(this, $"Output folder set to {_outputFolderDisplay}", ToastLength.Short)?.Show();
+        }
+    }
+#pragma warning restore CA1422
+
     private void BindViews()
     {
+        _txtOutputDir = FindViewById<TextView>(Resource.Id.txtOutputDir)!;
+        _btnOverflowMenu = FindViewById<Button>(Resource.Id.btnOverflowMenu)!;
         _cardPermissions = FindViewById<LinearLayout>(Resource.Id.cardPermissions)!;
         _txtPermissionsStatus = FindViewById<TextView>(Resource.Id.txtPermissionsStatus)!;
         _btnGrantPermissions = FindViewById<Button>(Resource.Id.btnGrantPermissions)!;
@@ -201,7 +250,176 @@ public sealed class MainActivity : Activity
         var idx = Array.IndexOf(AccRateOptions, savedRate);
         _spnAccRate.SetSelection(idx >= 0 ? idx : 0);
 
+        _outputTreeUri = prefs.GetString(PrefOutputTreeUri, null);
+        _outputFolderDisplay = prefs.GetString(PrefOutputFolderDisplay, null);
+
         UpdateSelectedDeviceText();
+        UpdateOutputDirText();
+    }
+
+    private void SaveOutputFolderPreferences()
+    {
+        var prefs = GetSharedPreferences(PrefsName, FileCreationMode.Private);
+        using var editor = prefs?.Edit();
+        if (string.IsNullOrWhiteSpace(_outputTreeUri))
+        {
+            editor?.Remove(PrefOutputTreeUri);
+            editor?.Remove(PrefOutputFolderDisplay);
+        }
+        else
+        {
+            editor?.PutString(PrefOutputTreeUri, _outputTreeUri);
+            editor?.PutString(PrefOutputFolderDisplay, _outputFolderDisplay);
+        }
+        editor?.Apply();
+    }
+
+    private void UpdateOutputDirText()
+    {
+        var display = !string.IsNullOrWhiteSpace(_outputFolderDisplay)
+            ? _outputFolderDisplay
+            : $"Documents/{AndroidDocumentsOutputStore.RelativeSubFolder}/";
+        _txtOutputDir.Text = $"Output: {display}";
+    }
+
+    private void ShowOverflowMenu()
+    {
+        var popup = new PopupMenu(this, _btnOverflowMenu);
+        popup.Menu?.Add(0, MenuChangeFolderId, 0, "Change output folder");
+        popup.Menu?.Add(0, MenuOpenFolderId, 1, "Open output folder");
+        if (!string.IsNullOrWhiteSpace(_outputTreeUri))
+            popup.Menu?.Add(0, MenuResetFolderId, 2, "Reset to default folder");
+
+        popup.MenuItemClick += (_, e) =>
+        {
+            switch (e.Item?.ItemId)
+            {
+                case MenuChangeFolderId:
+                    LaunchFolderPicker();
+                    break;
+                case MenuOpenFolderId:
+                    OpenOutputFolder();
+                    break;
+                case MenuResetFolderId:
+                    ResetToDefaultFolder();
+                    break;
+            }
+        };
+
+        popup.Show();
+    }
+
+    private void LaunchFolderPicker()
+    {
+        if (PolarRecordingService.IsRecordingActive)
+        {
+            Toast.MakeText(this, "Stop recording before changing the output folder.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        try
+        {
+            var intent = new Intent(Intent.ActionOpenDocumentTree);
+            intent.AddFlags(
+                ActivityFlags.GrantReadUriPermission |
+                ActivityFlags.GrantWriteUriPermission |
+                ActivityFlags.GrantPersistableUriPermission |
+                ActivityFlags.GrantPrefixUriPermission);
+
+            if (OperatingSystem.IsAndroidVersionAtLeast(26))
+            {
+                var initialUri = !string.IsNullOrWhiteSpace(_outputTreeUri)
+                    ? global::Android.Net.Uri.Parse(_outputTreeUri)
+                    : global::Android.Net.Uri.Parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FPolarLogs");
+                if (initialUri is not null)
+                    intent.PutExtra(DocumentsContract.ExtraInitialUri, initialUri);
+            }
+
+#pragma warning disable CA1422
+            StartActivityForResult(intent, FolderPickerRequestCode);
+#pragma warning restore CA1422
+        }
+        catch (Exception ex)
+        {
+            Toast.MakeText(this, $"Could not open folder picker: {ex.Message}", ToastLength.Long)?.Show();
+        }
+    }
+
+    private void ResetToDefaultFolder()
+    {
+        if (PolarRecordingService.IsRecordingActive)
+        {
+            Toast.MakeText(this, "Stop recording before changing the output folder.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        _outputTreeUri = null;
+        _outputFolderDisplay = null;
+        SaveOutputFolderPreferences();
+        UpdateOutputDirText();
+        Toast.MakeText(this, "Output folder reset to Documents/PolarLogs/", ToastLength.Short)?.Show();
+    }
+
+    private void OpenOutputFolder()
+    {
+        global::Android.Net.Uri? folderUri = null;
+
+        if (!string.IsNullOrWhiteSpace(_outputTreeUri))
+        {
+            try
+            {
+                var treeUri = global::Android.Net.Uri.Parse(_outputTreeUri);
+                if (treeUri is not null)
+                {
+                    var docId = DocumentsContract.GetTreeDocumentId(treeUri);
+                    folderUri = !string.IsNullOrWhiteSpace(docId)
+                        ? DocumentsContract.BuildDocumentUriUsingTree(treeUri, docId)
+                        : treeUri;
+                }
+            }
+            catch
+            {
+                folderUri = null;
+            }
+        }
+
+        folderUri ??= global::Android.Net.Uri.Parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FPolarLogs");
+
+        if (TryStartFolderIntent(folderUri, DocumentsContract.Document.MimeTypeDir))
+            return;
+
+        if (TryStartFolderIntent(folderUri, null))
+            return;
+
+        // Fallback: open Documents root in Android Files
+        var fallbackUri = global::Android.Net.Uri.Parse("content://com.android.externalstorage.documents/root/primary");
+        if (TryStartFolderIntent(fallbackUri, DocumentsContract.Document.MimeTypeDir))
+            return;
+
+        Toast.MakeText(this, "No Android Files app found to open this folder.", ToastLength.Long)?.Show();
+    }
+
+    private bool TryStartFolderIntent(global::Android.Net.Uri? uri, string? mimeType)
+    {
+        if (uri is null)
+            return false;
+
+        try
+        {
+            var intent = new Intent(Intent.ActionView);
+            if (!string.IsNullOrEmpty(mimeType))
+                intent.SetDataAndType(uri, mimeType);
+            else
+                intent.SetData(uri);
+
+            intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
+            StartActivity(intent);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void SaveSelectedDevice()
@@ -370,18 +588,59 @@ public sealed class MainActivity : Activity
         _layoutScannedDevices.RemoveAllViews();
         if (_scanner.StartScan())
         {
-            _btnScan.Text = "Stop Scan";
-            Toast.MakeText(this, "Scanning for Polar H10 straps (wear strap to wake BLE)...", ToastLength.Short)?.Show();
+            StartScanCountdown();
+            Toast.MakeText(this, "Scanning for Polar H10", ToastLength.Short)?.Show();
+        }
+    }
+
+    private void StartScanCountdown()
+    {
+        CancelScanCountdown();
+        _scanSecondsRemaining = ScanDurationSeconds;
+        _btnScan.Text = $"Stop Scan ({_scanSecondsRemaining}s)";
+
+        _scanTickRunnable = new Java.Lang.Runnable(() =>
+        {
+            if (_scanner is null || !_scanner.IsScanning)
+            {
+                CancelScanCountdown();
+                _btnScan.Text = "Scan";
+                return;
+            }
+
+            _scanSecondsRemaining--;
+            if (_scanSecondsRemaining <= 0)
+            {
+                StopScanIfRunning();
+                return;
+            }
+
+            _btnScan.Text = $"Stop Scan ({_scanSecondsRemaining}s)";
+            if (_scanTickRunnable is not null)
+                _scanTimerHandler?.PostDelayed(_scanTickRunnable, 1000);
+        });
+
+        _scanTimerHandler?.PostDelayed(_scanTickRunnable, 1000);
+    }
+
+    private void CancelScanCountdown()
+    {
+        if (_scanTickRunnable is not null)
+        {
+            _scanTimerHandler?.RemoveCallbacks(_scanTickRunnable);
+            _scanTickRunnable.Dispose();
+            _scanTickRunnable = null;
         }
     }
 
     private void StopScanIfRunning()
     {
+        CancelScanCountdown();
         if (_scanner is not null && _scanner.IsScanning)
         {
             _scanner.StopScan();
-            _btnScan.Text = "Scan";
         }
+        _btnScan.Text = "Scan";
     }
 
     private void OnScannedDevicesUpdated(IReadOnlyList<DiscoveredPolarDevice> devices)
@@ -429,6 +688,7 @@ public sealed class MainActivity : Activity
     {
         RunOnUiThread(() =>
         {
+            CancelScanCountdown();
             _btnScan.Text = "Scan";
             Toast.MakeText(this, error, ToastLength.Long)?.Show();
         });
@@ -475,7 +735,8 @@ public sealed class MainActivity : Activity
             LogAcc: _chkLogAcc.Checked,
             LogHr: _chkLogHr.Checked,
             AccSampleRateHz: GetSelectedAccRateHz(),
-            AccRangeG: 8);
+            AccRangeG: 8,
+            OutputTreeUri: _outputTreeUri);
 
         PolarRecordingService.StartRecording(this, config);
     }
@@ -566,7 +827,9 @@ public sealed class MainActivity : Activity
 
         _txtRssi.Text = s.RssiDbm.HasValue ? $"RSSI: {s.RssiDbm.Value} dBm" : "RSSI: -- dBm";
         _txtReconnects.Text = $"Reconnects: {s.ReconnectCount}";
-        _txtSampleCounts.Text = $"Samples: RR {s.RrSampleCount:N0} · ACC {s.AccSampleCount:N0} · Seg #{s.SegmentInfo.SegmentIndex}";
+        _txtSampleCounts.Text = active
+            ? $"Samples: RR {s.RrSampleCount:N0} · ACC {s.AccSampleCount:N0} · Seg #{s.SegmentInfo.SegmentIndex}"
+            : "Samples: RR 0 · ACC 0";
 
         var files = new List<string>();
         if (!string.IsNullOrEmpty(s.SegmentInfo.RrFileName))

@@ -19,8 +19,9 @@ public sealed class PolarConnectionManager : IDisposable
     private static readonly TimeSpan BatteryPollInterval = TimeSpan.FromMinutes(30);
 
     private readonly Context _context;
-    private readonly ISessionOutputStore _store;
-    private readonly DiagnosticLogWriter _log;
+    private readonly ISessionOutputStore? _customStoreOverride;
+    private ISessionOutputStore _store;
+    private DiagnosticLogWriter _log;
     private readonly ReconnectPolicy _reconnectPolicy = new();
     private readonly WatchdogTracker _watchdog = new();
     private readonly HrvCalculator _hrv = new();
@@ -55,9 +56,16 @@ public sealed class PolarConnectionManager : IDisposable
     public PolarConnectionManager(Context context, ISessionOutputStore? outputStore = null)
     {
         _context = context.ApplicationContext ?? context;
+        _customStoreOverride = outputStore;
         _store = outputStore ?? new AndroidDocumentsOutputStore(_context);
-        _log = new DiagnosticLogWriter(_store);
-        _log.EntryLogged += entry => DiagnosticEntryLogged?.Invoke(entry);
+        _log = CreateLogWriter(_store);
+    }
+
+    private DiagnosticLogWriter CreateLogWriter(ISessionOutputStore store)
+    {
+        var log = new DiagnosticLogWriter(store);
+        log.EntryLogged += entry => DiagnosticEntryLogged?.Invoke(entry);
+        return log;
     }
 
     public event Action<TelemetrySnapshot>? TelemetryUpdated;
@@ -104,6 +112,9 @@ public sealed class PolarConnectionManager : IDisposable
             _watchdog.Reset();
             _hrv.Reset();
 
+            _store = _customStoreOverride ?? new AndroidDocumentsOutputStore(_context, config.OutputTreeUri);
+            _log = CreateLogWriter(_store);
+
             _writer = new PolarSessionWriter(_store, config);
             _sessionCts = new CancellationTokenSource();
             var ct = _sessionCts.Token;
@@ -147,8 +158,22 @@ public sealed class PolarConnectionManager : IDisposable
             _sessionCts = null;
             _sessionTask = null;
             _connectionState = PolarConnectionState.Idle;
-            _statusMessage = "Stopped";
+            _statusMessage = "Idle";
+            _heartRateBpm = null;
+            _lastRrMs = null;
+            _lastAccX = null;
+            _lastAccY = null;
+            _lastAccZ = null;
+            _batteryPercent = null;
+            _rssiDbm = null;
+            _startedAtUtc = null;
+            _rrSampleCount = 0;
+            _accSampleCount = 0;
+            _reconnectCount = 0;
+            _watchdogTriggerCount = 0;
+            _accRateWindow.Clear();
             _watchdog.Reset();
+            _hrv.Reset();
         }
 
         EmitTelemetry();

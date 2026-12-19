@@ -29,6 +29,7 @@ public sealed class PolarRecordingService : Service
     public const string ExtraLogHr = "log_hr";
     public const string ExtraAccRateHz = "acc_rate_hz";
     public const string ExtraAccRangeG = "acc_range_g";
+    public const string ExtraOutputTreeUri = "output_tree_uri";
 
     private const string NotificationChannelId = "polar_h10_recording_channel";
     private const int NotificationId = 1010;
@@ -72,6 +73,8 @@ public sealed class PolarRecordingService : Service
         intent.PutExtra(ExtraLogHr, config.LogHr);
         intent.PutExtra(ExtraAccRateHz, config.AccSampleRateHz);
         intent.PutExtra(ExtraAccRangeG, config.AccRangeG);
+        if (!string.IsNullOrWhiteSpace(config.OutputTreeUri))
+            intent.PutExtra(ExtraOutputTreeUri, config.OutputTreeUri);
 
         if (OperatingSystem.IsAndroidVersionAtLeast(26))
             context.StartForegroundService(intent);
@@ -120,6 +123,7 @@ public sealed class PolarRecordingService : Service
             var logHr = intent.GetBooleanExtra(ExtraLogHr, false);
             var accRate = intent.GetIntExtra(ExtraAccRateHz, 25);
             var accRange = intent.GetIntExtra(ExtraAccRangeG, 8);
+            var outputTreeUri = intent.GetStringExtra(ExtraOutputTreeUri);
 
             if (string.IsNullOrWhiteSpace(address))
             {
@@ -127,7 +131,7 @@ public sealed class PolarRecordingService : Service
                 return StartCommandResult.NotSticky;
             }
 
-            var config = new RecordingConfig(address, name, deviceId, logRr, logAcc, logHr, accRate, accRange);
+            var config = new RecordingConfig(address, name, deviceId, logRr, logAcc, logHr, accRate, accRange, OutputTreeUri: outputTreeUri);
 
             AcquireWakeLock();
             PromoteToForeground($"Connecting to {name}...");

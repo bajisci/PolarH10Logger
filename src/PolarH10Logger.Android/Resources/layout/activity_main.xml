@@ -11,24 +11,51 @@
       android:orientation="vertical"
       android:padding="16dp">
 
-    <!-- Header -->
-    <TextView
+    <!-- Header with 3-dot Overflow Menu -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Polar H10 Logger"
-        android:textColor="@color/text_primary"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txtOutputDir"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
         android:layout_marginBottom="14dp"
-        android:text="Output: Documents/PolarLogs/"
-        android:textColor="@color/text_secondary"
-        android:textSize="13sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+      <LinearLayout
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Polar H10 Logger"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtOutputDir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Output: Documents/PolarLogs/"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+      </LinearLayout>
+
+      <Button
+          android:id="@+id/btnOverflowMenu"
+          android:layout_width="42dp"
+          android:layout_height="42dp"
+          android:background="@drawable/bg_btn_secondary"
+          android:contentDescription="More options"
+          android:gravity="center"
+          android:padding="0dp"
+          android:text="⋮"
+          android:textColor="@color/text_primary"
+          android:textSize="22sp"
+          android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Permissions & Overnight Reliability Card -->
     <LinearLayout
@@ -426,9 +453,9 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:checked="false"
-          android:text="Heart Rate (_HR.txt — optional; 0x2A37 still runs for RR)"
-          android:textColor="@color/text_secondary"
-          android:textSize="13sp" />
+          android:text="Heart Rate (_HR.txt)"
+          android:textColor="@color/text_primary"
+          android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Compact Diagnostic Log Card -->

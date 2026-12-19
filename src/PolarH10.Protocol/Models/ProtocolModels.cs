@@ -95,7 +95,8 @@ public sealed record RecordingConfig(
     int AccSampleRateHz = 25,
     int AccRangeG = 8,
     double SegmentRotationGapSeconds = 5.0,
-    int FlushIntervalSeconds = 5)
+    int FlushIntervalSeconds = 5,
+    string? OutputTreeUri = null)
 {
     /// <summary>
     /// BLE 0x2A37 must be subscribed whenever either RR or HR logging is enabled.
